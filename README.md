@@ -77,5 +77,31 @@ npm run dev
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
 
+## 监理撤回签认流程
+
+变更签证签认后会更新施工排期里程碑；监理可撤回已签认签证，撤回结果联动施工窗口。
+
+- 入口：前端「监理撤回签认」工作台（`/withdrawal-flow`），后端专用前缀 `/api/withdrawals`。
+- 撤回仅对「已签认」签证生效，同一条撤回请求永久只生效一次（`store._action_done` 长期幂等）。
+- 撤回后施工窗口进入排期待处理清单：
+  - 未执行窗口标记「可恢复」，排期主管凭回执 `restore` 恢复到撤回前排期；
+  - 已开工窗口标记「已开工待处理」，不能直接恢复，须 `follow-up` 登记后续处理；
+  - 影响范围外的窗口保持原排期不动。
+- 原签认证据（`签认证据快照`）与每个窗口的 `排期变更台账` 全程保留可核对；
+  签认产生的费用记录在撤回时冲红而不是删除。
+- 班组在途开工请求与撤回冲突时，接口答复「本次开工是否受理」和「下一班时段」，
+  监理可通过 `recoverability` 查询窗口还能否直接恢复。
+
+| 方法 | 路径 | 作用 |
+| --- | --- | --- |
+| POST | `/api/withdrawals/change-orders/{id}/withdraw` | 监理撤回签认 |
+| GET | `/api/withdrawals/schedule/pending` | 排期待处理清单 |
+| POST | `/api/withdrawals/schedule/restore` | 凭回执恢复未执行窗口 |
+| POST | `/api/withdrawals/schedule/follow-up` | 已开工窗口登记后续处理 |
+| GET | `/api/withdrawals/schedule/recoverability` | 查询窗口能否直接恢复 |
+| POST | `/api/withdrawals/crew/start-request` | 班组在途开工请求裁定 |
+
+端到端验收脚本：`scripts/e2e_withdraw.py`（北侧拆棚「上午已执行、下午待发布」场景）。
+
 领域：应用开发
 子方向：web前端/全栈开发

@@ -11,7 +11,7 @@ class RestorationLogService(BaseModuleService):
     MODULE = "restoration_log"
     ENTITY = "施工日志"
     OPERATION_TERM = "提交日志"
-    LIST_FIELDS = ["施工日期", "对应工序", "施工内容", "用工数量", "材料用量", "存在问题", "记录人", "备注说明"]
+    LIST_FIELDS = ["施工日期", "施工时段", "对应工序", "施工内容", "用工数量", "材料用量", "存在问题", "记录人", "备注说明"]
     REQUIRED_FIELDS = ["施工日期", "对应工序", "施工内容"]
     STATUS_ORDER = ["待填写", "已填写", "已审核", "已归档"]
     ACTION_RULES = {"提交日志": "已填写", "审核通过": "已审核", "归档日志": "已归档"}

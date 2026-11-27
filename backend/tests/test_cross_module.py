@@ -34,6 +34,8 @@ def reset_store():
     # 清理幂等日志
     store._idempotent_log.clear()
     store._resource_locks.clear()
+    # 清理长期动作台账（撤回签认永久幂等）
+    store._action_done.clear()
     # 清理非 seed 条目（只保留原始 seed 数据）
     from app.seed import SEED_ROWS
     for name in list(store._tables.keys()):

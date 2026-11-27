@@ -22,6 +22,8 @@ class Store:
         self._idempotent_log: dict[tuple, float] = {}
         # 跨模块锁：{resource_key: thread_id}  用于并发场景 tolerance
         self._resource_locks: dict[str, int] = {}
+        # 永久动作台账：{(module, entry_id, action)}，用于“同一条请求只生效一次”的长期幂等
+        self._action_done: set[tuple] = set()
 
     # ── 基础访问 ──
     def module_names(self) -> list[str]:
@@ -76,6 +78,15 @@ class Store:
             expired = [k for k, v in self._idempotent_log.items() if v < cutoff]
             for k in expired:
                 del self._idempotent_log[k]
+
+    # ── 长期幂等：同一记录的同一动作永久只生效一次（如监理撤回签认） ──
+    def is_action_done(self, module: str, entry_id: int, action: str) -> bool:
+        with self._lock:
+            return (module, entry_id, action) in self._action_done
+
+    def mark_action_done(self, module: str, entry_id: int, action: str) -> None:
+        with self._lock:
+            self._action_done.add((module, entry_id, action))
 
     # ── 并发保护 ──
     def acquire_resource(self, resource_key: str, wait_timeout: float = 5.0) -> bool:
